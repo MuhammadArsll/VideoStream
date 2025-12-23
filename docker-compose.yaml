@@ -1,0 +1,141 @@
+services:
+  # PostgreSQL database
+  postgres:
+    image: postgres:16
+    container_name: postgres
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: devpass
+      POSTGRES_DB: appdb
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: always
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U app" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # User Account Management Service
+  user-acc-mgmt:
+    build: ./services/user-acc-mgmt
+    container_name: user-acc-mgmt
+    environment:
+      DATABASE_URL: postgres://app:devpass@postgres:5432/appdb
+      JWT_SECRET: dev_secret_change_later
+    ports:
+      - "8001:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: always
+
+  # Storage Management Service
+  storage-mgmt:
+    build: ./services/storage-mgmt
+    container_name: storage-mgmt
+    environment:
+      DATABASE_URL: postgres://app:devpass@postgres:5432/appdb
+      STORAGE_QUOTA_BYTES: "52428800"
+      WARN_RATIO: "0.8"
+    ports:
+      - "8002:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: always
+
+  # Redis for Usage Monitoring Service
+  redis:
+    image: redis:7
+    container_name: redis
+    ports:
+      - "6379:6379"
+    restart: always
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Usage Monitoring Service
+  usage-mntr:
+    build: ./services/usage-mntr
+    container_name: usage-mntr
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      DAILY_BW_QUOTA_BYTES: "104857600"
+      WARN_RATIO: "0.8"
+    ports:
+      - "8003:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: always
+
+  # Logging Service
+  logging-serv:
+    build: ./services/logging-serv
+    container_name: logging-serv
+    environment:
+      DATABASE_URL: postgres://app:devpass@postgres:5432/appdb
+    ports:
+      - "8004:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: always
+
+  # Video Model Service
+  video-model:
+    build: ./services/video-model
+    container_name: video-model
+    environment:
+      DATABASE_URL: postgres://app:devpass@postgres:5432/appdb
+      GCS_BUCKET: videostreamingarslan
+      STORAGE_MGMT_URL: http://storage-mgmt:8000
+      USAGE_MNTR_URL: http://usage-mntr:8000
+      LOGGING_URL: http://logging-serv:8000
+      GOOGLE_APPLICATION_CREDENTIALS: /secrets/gcp-key.json
+    volumes:
+      - ./secrets:/secrets:ro
+    ports:
+      - "8005:8000"
+    depends_on:
+      - postgres
+      - storage-mgmt
+      - usage-mntr
+      - logging-serv
+    restart: always
+
+  # Controller Service (API Gateway)
+  controller-serv:
+    build: ./services/controller-serv
+    container_name: controller-serv
+    environment:
+      JWT_SECRET: dev_secret_change_later
+      VIDEO_MODEL_URL: http://video-model:8000
+      USER_ACC_URL: http://user-acc-mgmt:8000
+      STORAGE_MGMT_URL: http://storage-mgmt:8000
+    ports:
+      - "8000:8000"
+    depends_on:
+      - video-model
+      - user-acc-mgmt
+      - storage-mgmt
+    restart: always
+
+  # Frontend (View Generator)
+  view-generator:
+    build: ./services/view-generator
+    container_name: view-generator
+    ports:
+      - "5173:5173"
+    depends_on:
+      - controller-serv
+    restart: always
+
+volumes:
+  postgres_data:

@@ -1,0 +1,18 @@
+# Node
+node_modules/
+npm-debug.log
+
+# Environment variables
+.env
+
+# GCP credentials
+gcs-key.json
+*.json
+
+# Docker
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
