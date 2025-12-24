@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: video-streaming
+data:
+  STORAGE_QUOTA_BYTES: "52428800"
+  WARN_RATIO: "0.8"
+  DAILY_BW_QUOTA_BYTES: "104857600"
+  GCS_BUCKET: "videostreamingarslan"
+  STORAGE_MGMT_URL: "http://storage-mgmt:8000"
+  USAGE_MNTR_URL: "http://usage-mntr:8000"
+  LOGGING_URL: "http://logging-serv:8000"
+  VIDEO_MODEL_URL: "http://video-model:8000"
+  USER_ACC_URL: "http://user-acc-mgmt:8000"
+  REDIS_URL: "redis://redis:6379/0"

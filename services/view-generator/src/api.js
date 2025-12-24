@@ -1,4 +1,4 @@
-const API = "http://localhost:8000";
+const API = "/api";
 
 export async function login(email, password) {
   const r = await fetch(`${API}/auth/login`, {
@@ -25,6 +25,13 @@ export async function signup(email, password) {
 
 export async function listVideos(token) {
   const r = await fetch(`${API}/videos`, {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  return r.json();
+}
+
+export async function listAllVideos(token) {
+  const r = await fetch(`${API}/videos/all`, {
     headers: { Authorization: `Bearer ${token}` }
   });
   return r.json();
@@ -78,6 +85,20 @@ export async function getStorageQuota(token) {
 export async function deleteVideo(token, id) {
   return fetch(`${API}/videos/${id}`, {
     method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` }
+  });
+}
+
+export async function incrementView(token, id) {
+  return fetch(`${API}/videos/${id}/view`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` }
+  });
+}
+
+export async function incrementLike(token, id) {
+  return fetch(`${API}/videos/${id}/like`, {
+    method: "POST",
     headers: { Authorization: `Bearer ${token}` }
   });
 }

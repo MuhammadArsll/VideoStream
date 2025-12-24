@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: video-model
+  namespace: video-streaming
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: video-model
+  template:
+    metadata:
+      labels:
+        app: video-model
+    spec:
+      containers:
+        - name: video-model
+          image: gcr.io/cloud-project-tabish/video-model:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8000
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "500m"
+            limits:
+              memory: "1Gi"
+              cpu: "1000m"
+          env:
+            - name: GOOGLE_APPLICATION_CREDENTIALS
+              value: /secrets/gcp-key.json
+          envFrom:
+            - configMapRef:
+                name: app-config
+            - secretRef:
+                name: app-secrets
+          volumeMounts:
+            - name: gcp-key
+              mountPath: "/secrets"
+              readOnly: true
+      volumes:
+        - name: gcp-key
+          secret:
+            secretName: app-secrets
+            items:
+              - key: gcp-key.json
+                path: gcp-key.json
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: video-model
+  namespace: video-streaming
+spec:
+  ports:
+    - port: 8000
+      targetPort: 8000
+  selector:
+    app: video-model

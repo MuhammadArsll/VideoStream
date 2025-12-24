@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: usage-mntr
+  namespace: video-streaming
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: usage-mntr
+  template:
+    metadata:
+      labels:
+        app: usage-mntr
+    spec:
+      containers:
+        - name: usage-mntr
+          image: gcr.io/cloud-project-tabish/usage-mntr:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: app-config
+            - secretRef:
+                name: app-secrets
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: usage-mntr
+  namespace: video-streaming
+spec:
+  ports:
+    - port: 8000
+      targetPort: 8000
+  selector:
+    app: usage-mntr

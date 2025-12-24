@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: logging-serv
+  namespace: video-streaming
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: logging-serv
+  template:
+    metadata:
+      labels:
+        app: logging-serv
+    spec:
+      containers:
+        - name: logging-serv
+          image: gcr.io/cloud-project-tabish/logging-serv:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: app-config
+            - secretRef:
+                name: app-secrets
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: logging-serv
+  namespace: video-streaming
+spec:
+  ports:
+    - port: 8000
+      targetPort: 8000
+  selector:
+    app: logging-serv

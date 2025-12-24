@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: storage-mgmt
+  namespace: video-streaming
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: storage-mgmt
+  template:
+    metadata:
+      labels:
+        app: storage-mgmt
+    spec:
+      containers:
+        - name: storage-mgmt
+          image: gcr.io/cloud-project-tabish/storage-mgmt:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: app-config
+            - secretRef:
+                name: app-secrets
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: storage-mgmt
+  namespace: video-streaming
+spec:
+  ports:
+    - port: 8000
+      targetPort: 8000
+  selector:
+    app: storage-mgmt

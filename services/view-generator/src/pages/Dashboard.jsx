@@ -1,23 +1,58 @@
 import { useEffect, useState } from "react";
-import { listVideos } from "../api";
+import { listVideos, listAllVideos, deleteVideo } from "../api";
 import Navbar from "../components/Navbar";
 import UploadBox from "../components/UploadBox";
 import VideoGrid from "../components/VideoGrid";
 import StorageQuota from "../components/StorageQuota";
 import UserProfile from "../components/UserProfile";
 
+function parseJwt(token) {
+  try {
+    return JSON.parse(atob(token.split('.')[1]));
+  } catch (e) {
+    return {};
+  }
+}
+
 export default function Dashboard({ token, onLogout }) {
   const [videos, setVideos] = useState([]);
   const [showProfile, setShowProfile] = useState(false);
+  const [activeTab, setActiveTab] = useState("public"); // 'public' | 'personal'
+  const [userId, setUserId] = useState(null);
+
+  useEffect(() => {
+    const payload = parseJwt(token);
+    // user-acc-mgmt uses 'id', but some services might expect 'user_id'
+    setUserId(payload.id || payload.user_id);
+  }, [token]);
 
   async function loadVideos() {
-    const r = await listVideos(token);
-    setVideos(r.videos || []);
+    try {
+      let r;
+      if (activeTab === "public") {
+        r = await listAllVideos(token);
+      } else {
+        r = await listVideos(token);
+      }
+      setVideos(r.videos || []);
+    } catch (e) {
+      console.error("Failed to load videos", e);
+    }
   }
 
   useEffect(() => {
     loadVideos();
-  }, []);
+  }, [activeTab, token]);
+
+  async function handleDelete(videoId) {
+    if (!confirm("Are you sure you want to delete this video?")) return;
+    try {
+      await deleteVideo(token, videoId);
+      loadVideos(); // Refresh list
+    } catch (e) {
+      alert("Failed to delete video");
+    }
+  }
 
   return (
     <div className="min-h-screen bg-zinc-950 relative overflow-hidden">
@@ -34,9 +69,42 @@ export default function Dashboard({ token, onLogout }) {
       {/* Content */}
       <div className="relative z-10">
         <Navbar onLogout={onLogout} onOpenProfile={() => setShowProfile(true)} />
-        <StorageQuota token={token} />
-        <VideoGrid videos={videos} />
-        <UploadBox token={token} onUploaded={loadVideos} />
+
+        {/* Tabs */}
+        <div className="flex justify-center mt-32 mb-8">
+          <div className="bg-white/5 backdrop-blur-xl p-1 rounded-2xl flex space-x-1 border border-white/10">
+            <button
+              onClick={() => setActiveTab("public")}
+              className={`px-6 py-2 rounded-xl text-sm font-semibold transition-all ${activeTab === "public"
+                ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/30"
+                : "text-zinc-400 hover:text-white hover:bg-white/5"
+                }`}
+            >
+              Public Feed
+            </button>
+            <button
+              onClick={() => setActiveTab("personal")}
+              className={`px-6 py-2 rounded-xl text-sm font-semibold transition-all ${activeTab === "personal"
+                ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/30"
+                : "text-zinc-400 hover:text-white hover:bg-white/5"
+                }`}
+            >
+              My Uploads
+            </button>
+          </div>
+        </div>
+
+        {activeTab === "personal" && <StorageQuota token={token} />}
+
+        <VideoGrid
+          videos={videos}
+          currentUserId={userId}
+          onDelete={handleDelete}
+          token={token}
+          isPersonal={activeTab === "personal"}
+        />
+
+        {activeTab === "personal" && <UploadBox token={token} onUploaded={loadVideos} />}
       </div>
 
       {/* User Profile Modal */}

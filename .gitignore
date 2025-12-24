@@ -6,8 +6,9 @@ npm-debug.log
 .env
 
 # GCP credentials
+# Only ignore actual credential files, not all JSON files
 gcs-key.json
-*.json
+secrets/*.json
 
 # Docker
 *.log
@@ -15,4 +16,5 @@ gcs-key.json
 # OS
 .DS_Store
 Thumbs.db
+
 

@@ -17,4 +17,11 @@ export async function initDb() {
       created_at TIMESTAMPTZ DEFAULT NOW()
     );
   `);
+  // Migrations for existing deployments
+  try {
+    await pool.query("ALTER TABLE videos ADD COLUMN IF NOT EXISTS views BIGINT DEFAULT 0");
+    await pool.query("ALTER TABLE videos ADD COLUMN IF NOT EXISTS likes BIGINT DEFAULT 0");
+  } catch (e) {
+    console.log("Migration error (ignored):", e.message);
+  }
 }

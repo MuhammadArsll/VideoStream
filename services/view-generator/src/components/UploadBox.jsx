@@ -33,7 +33,7 @@ export default function UploadBox({ token, onUploaded }) {
   }
 
   return (
-    <div className="fixed bottom-8 right-8 z-50">
+    <div className="fixed bottom-24 right-8 z-50">
       {error && (
         <div className="mb-4 bg-red-500/10 border border-red-500/20 text-red-400 px-4 py-2 rounded-xl text-sm">
           {error}

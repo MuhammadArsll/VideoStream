@@ -13,7 +13,7 @@ services:
       - postgres_data:/var/lib/postgresql/data
     restart: always
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U app" ]
+      test: [ "CMD-SHELL", "pg_isready -U app -d appdb" ]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -132,7 +132,7 @@ services:
     build: ./services/view-generator
     container_name: view-generator
     ports:
-      - "5173:5173"
+      - "5173:80"
     depends_on:
       - controller-serv
     restart: always

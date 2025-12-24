@@ -36,7 +36,7 @@ app.get("/health", (_, res) => {
 });
 
 /* ---------------- LOGIN (PASSTHROUGH) ---------------- */
-app.post("/auth/login", async (req, res) => {
+app.post("/api/auth/login", async (req, res) => {
   try {
     const r = await axios.post(`${USER_ACC_URL}/auth/login`, req.body);
     res.json(r.data);
@@ -46,7 +46,7 @@ app.post("/auth/login", async (req, res) => {
 });
 
 /* ---------------- SIGNUP (PASSTHROUGH) ---------------- */
-app.post("/auth/signup", async (req, res) => {
+app.post("/api/auth/signup", async (req, res) => {
   try {
     const r = await axios.post(`${USER_ACC_URL}/auth/signup`, req.body);
     res.json(r.data);
@@ -84,7 +84,19 @@ function identityHeaders(req) {
 }
 
 /* ---------------- LIST VIDEOS ---------------- */
-app.get("/videos", authenticate, async (req, res) => {
+/* ---------------- LIST VIDEOS ---------------- */
+app.get("/api/videos/all", authenticate, async (req, res) => {
+  try {
+    const r = await axios.get(`${VIDEO_MODEL_URL}/videos/all`, {
+      headers: identityHeaders(req)
+    });
+    res.json(r.data);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch all videos" });
+  }
+});
+
+app.get("/api/videos", authenticate, async (req, res) => {
   try {
     const r = await axios.get(`${VIDEO_MODEL_URL}/videos`, {
       headers: identityHeaders(req)
@@ -95,9 +107,10 @@ app.get("/videos", authenticate, async (req, res) => {
   }
 });
 
+
 /* ---------------- UPLOAD VIDEO ---------------- */
 app.post(
-  "/videos/upload",
+  "/api/videos/upload",
   authenticate,
   upload.single("video"),
   async (req, res) => {
@@ -135,7 +148,7 @@ app.post(
 );
 
 /* ---------------- DELETE VIDEO ---------------- */
-app.delete("/videos/:id", authenticate, async (req, res) => {
+app.delete("/api/videos/:id", authenticate, async (req, res) => {
   try {
     const r = await axios.delete(
       `${VIDEO_MODEL_URL}/videos/${req.params.id}`,
@@ -147,8 +160,35 @@ app.delete("/videos/:id", authenticate, async (req, res) => {
   }
 });
 
+/* ---------------- INTERACTIONS ---------------- */
+app.post("/api/videos/:id/view", authenticate, async (req, res) => {
+  try {
+    const r = await axios.post(
+      `${VIDEO_MODEL_URL}/videos/${req.params.id}/view`,
+      {},
+      { headers: identityHeaders(req) }
+    );
+    res.json(r.data);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to update view count" });
+  }
+});
+
+app.post("/api/videos/:id/like", authenticate, async (req, res) => {
+  try {
+    const r = await axios.post(
+      `${VIDEO_MODEL_URL}/videos/${req.params.id}/like`,
+      {},
+      { headers: identityHeaders(req) }
+    );
+    res.json(r.data);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to update like count" });
+  }
+});
+
 /* ---------------- STORAGE QUOTA ---------------- */
-app.get("/storage/quota", authenticate, async (req, res) => {
+app.get("/api/storage/quota", authenticate, async (req, res) => {
   try {
     const userId = req.identity.user_id;
 
